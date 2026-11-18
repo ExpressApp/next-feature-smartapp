@@ -3,8 +3,8 @@ import HtmlWebpackPlugin from 'html-webpack-plugin'
 import { fileURLToPath } from 'url'
 import ZipPlugin from 'zip-webpack-plugin'
 import GenerateJsonPlugin from 'generate-json-webpack-plugin' 
-import smartappManifestJson from '../smartapp-manifest.json' assert { type: 'json' }
-import packageJson from '../package.json' assert { type: 'json' }
+import smartappManifestJson from '../smartapp-manifest.json' with { type: 'json' }
+import packageJson from '../package.json' with { type: 'json' }
 import CopyPlugin from 'copy-webpack-plugin'
 
 

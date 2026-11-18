@@ -175,6 +175,10 @@ const ClientFeatures: FC = () => {
         <span className="material-icons">download</span>
         Скачивание файлов
       </StyledLink>
+      <StyledLink to="media-capture">
+        <span className="material-icons">photo_camera</span>
+        Атрибут capture при выборе файла
+      </StyledLink>
       <Subtitle>Прокси</Subtitle>
       <StyledLink to="file-proxy">
         <span className="material-icons">drive_file_move</span>

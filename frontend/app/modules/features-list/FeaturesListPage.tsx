@@ -59,6 +59,7 @@ import OpenContactsPage from '../open-contacts/OpenSmartAppPage'
 import IosPinchToZoomPage from '../ios-pinch-to-zoom/IosPinchToZoomPage'
 import SupportRequestPage from '../support-request/SupportRequestPage'
 import FileDownloadPage from '../file-download/FileDownloadPage'
+import MediaCapturePage from '../media-capture/MediaCapturePage'
 
 const Wrapper = styled.div`
   margin-bottom: 30px;
@@ -145,6 +146,7 @@ const FeaturesListPage = () => {
           <Route path="/ios-pinch-to-zoom" element={<IosPinchToZoomPage />} />
           <Route path="/support-request" element={<SupportRequestPage />} />
           <Route path="/file-download" element={<FileDownloadPage />} />
+          <Route path="/media-capture" element={<MediaCapturePage />} />
         </Routes>
       </Wrapper>
       {store.showMainLoader && <MainLoader />}
