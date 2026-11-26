@@ -84,7 +84,7 @@ const FileDownloadPage: FC = () => {
     return (
       <>
         {!store.isFileCompleted(item) &&
-          <Button onClick={() => store.stopFile(item)} id={`stop-${item.key}`} title="Скачать" icon="download"/>
+          <Button onClick={() => store.downloadFile(item)} id={`stop-${item.key}`} title="Скачать" icon="download"/>
         }
         {item.name}
         ({formatBytes(item.size)}){store.isFileCompleted(item) ? ' ✓' : ''}

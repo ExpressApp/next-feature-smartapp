@@ -1,6 +1,6 @@
 import * as SDK from '@expressms/smartapp-sdk'
 import { FileDownloadTypeResponse, STATUS, SubscriptionEventType } from '@expressms/smartapp-sdk/build/main/types'
-import { makeAutoObservable, runInAction } from 'mobx'
+import { makeAutoObservable, runInAction, toJS } from 'mobx'
 import { RootStore } from '../../store/rootStore'
 import {
   describeDownloadError,
@@ -330,7 +330,8 @@ export class FileDownloadStore {
     this.markActive(fileId)
 
     try {
-      const response = (await SDK.fileDownloadStart(item.file)) as FileDownloadTypeResponse
+      // The SDK sends this descriptor via postMessage, which cannot clone MobX proxies.
+      const response = (await SDK.fileDownloadStart(toJS(item.file))) as FileDownloadTypeResponse
 
       if (!response || response.payload?.status === STATUS.ERROR) {
         return response?.payload?.errorCode || 'error'
