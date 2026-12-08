@@ -14,6 +14,7 @@ EXAMPLE_FILES_NAMES = (
     "example-download-1.pdf",
     "example-download-2.pdf",
     "example-download-3.pdf",
+    "logo.png",
 )
 MISSING_FILE_NAME = "not-existing-file.pdf"
 
@@ -67,7 +68,7 @@ async def upload_example_file(smartapp: SmartApp, filename: str) -> FilePayload:
 
 
 async def upload_example_files(smartapp: SmartApp) -> List[FilePayload]:
-    """Upload example PDFs to file service, cache them per bot and chat."""
+    """Upload example files to file service, cache them per bot and chat."""
     cache_key = f"{smartapp.bot_id}:{smartapp.chat_id}"
 
     cached = uploaded_files_cache.get(cache_key)

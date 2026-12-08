@@ -8,7 +8,12 @@ import {
   parseDownloadProgress,
   buildMissingFile,
 } from './file-download.helpers'
-import { DownloadFileItem, DownloadFilesResponse, FileDownloadProgressEvent } from './file-download.types'
+import {
+  DownloadFileItem,
+  DownloadFilesResponse,
+  DownloadFilesResult,
+  FileDownloadProgressEvent,
+} from './file-download.types'
 
 const FILES_UPLOAD_TIMEOUT = 120000
 
@@ -16,6 +21,7 @@ export class FileDownloadStore {
   rootStore: RootStore
   files: DownloadFileItem[]
   isFilesPreparing: boolean
+  eicarFile: DownloadFileItem | null
   isDownloadingAll: boolean
   isProgressVisible: boolean
   activeFileIds: string[]
@@ -24,6 +30,7 @@ export class FileDownloadStore {
   lastResponse: object | null
 
   private stopAllRequested: boolean
+  private eicarRequest: Promise<DownloadFileItem> | null
   private cancelledFileIds: string[]
   private warnedUnparsedProgress: boolean
   private callback: (event: FileDownloadProgressEvent) => void
@@ -34,6 +41,7 @@ export class FileDownloadStore {
     this.rootStore = rootStore
     this.files = []
     this.isFilesPreparing = false
+    this.eicarFile = null
     this.isDownloadingAll = false
     this.isProgressVisible = false
     this.activeFileIds = []
@@ -41,6 +49,7 @@ export class FileDownloadStore {
     this.progressByFileId = {}
     this.lastResponse = null
     this.stopAllRequested = false
+    this.eicarRequest = null
     this.cancelledFileIds = []
     this.warnedUnparsedProgress = false
     this.callback = this.progressCallback.bind(this)
@@ -48,6 +57,10 @@ export class FileDownloadStore {
 
   get existingFiles(): DownloadFileItem[] {
     return this.files.filter(item => item.exists)
+  }
+
+  get isEicarPreparing(): boolean {
+    return this.eicarRequest !== null
   }
 
   get totalBytes(): number {
@@ -96,29 +109,11 @@ export class FileDownloadStore {
         this.isFilesPreparing = true
       })
 
-      const response = (await SDK.Bridge?.sendBotEvent({
-        method: 'download_files',
-        params: {},
-        timeout: FILES_UPLOAD_TIMEOUT,
-      })) as DownloadFilesResponse | undefined
-
-      if (!response) {
-        this.rootStore.toastStore.showToast('Не удалось получить список файлов: нет соединения с клиентом')
-        return
-      }
-
-      if (response.payload?.status === STATUS.ERROR || !response.payload?.result) {
-        const error = response.payload?.errors?.[0]
-        const reason = error?.reason || 'неизвестная ошибка'
-        const code = error?.id ? ` (${error.id})` : ''
-
-        this.rootStore.toastStore.showToast(`Не удалось получить список файлов: ${reason}${code}`)
-        return
-      }
+      const result = await this.requestDownloadResult<DownloadFilesResult>('download_files')
 
       runInAction(() => {
-        this.lastResponse = response.payload.result || null
-        this.files = response.payload.result?.files || []
+        this.lastResponse = result
+        this.files = result.files || []
       })
     } catch (e) {
       this.rootStore.toastStore.showToast(`Не удалось получить список файлов: ${e?.message || e}`)
@@ -127,6 +122,53 @@ export class FileDownloadStore {
         this.isFilesPreparing = false
       })
     }
+  }
+
+  private async requestDownloadResult<Result>(method: string): Promise<Result> {
+    const response = (await SDK.Bridge?.sendBotEvent({
+      method,
+      params: {},
+      timeout: FILES_UPLOAD_TIMEOUT,
+    })) as DownloadFilesResponse<Result> | undefined
+
+    if (!response) throw new Error('нет соединения с клиентом')
+
+    if (response.payload?.status === STATUS.ERROR || !response.payload?.result) {
+      const error = response.payload?.errors?.[0]
+      const reason = error?.reason || 'неизвестная ошибка'
+      const code = error?.id ? ` (${error.id})` : ''
+      throw new Error(`${reason}${code}`)
+    }
+
+    return response.payload.result
+  }
+
+  async downloadEicarFile(): Promise<void> {
+    if (this.eicarRequest) return
+
+    const request = this.requestDownloadResult<DownloadFileItem>('download_eicar_file')
+    this.eicarRequest = request
+
+    let item: DownloadFileItem
+    try {
+      item = await request
+    } catch (e) {
+      if (this.eicarRequest !== request) return
+
+      runInAction(() => {
+        this.eicarRequest = null
+      })
+      this.rootStore.toastStore.showToast(`Не удалось подготовить EICAR-Test-File: ${e?.message || e}`)
+      return
+    }
+
+    if (this.eicarRequest !== request) return
+
+    runInAction(() => {
+      this.eicarFile = item
+      this.eicarRequest = null
+    })
+    await this.downloadFile(item)
   }
 
   async subscribeProgress(): Promise<void> {
@@ -187,7 +229,7 @@ export class FileDownloadStore {
     }
 
     // "Download all" queue must not continue with the next file.
-    if (this.isDownloadingAll) this.stopAllRequested = true
+    if (this.isDownloadingAll && this.existingFiles.includes(item)) this.stopAllRequested = true
 
     await this.sendStopRequest(fileId)
     this.unmarkActive(fileId)
@@ -278,6 +320,7 @@ export class FileDownloadStore {
 
   async abortDownloads(): Promise<void> {
     this.stopAllRequested = true
+    this.eicarRequest = null
 
     // Flags are set before requests: the aborted `fileDownloadStart` promise
     // stops with an error and its result must not be reported.
@@ -302,7 +345,10 @@ export class FileDownloadStore {
     const progressFileId = getProgressFileId(event)
     if (!progressFileId) return
 
-    const item = this.files.find(candidate => this.fileIdOf(candidate) === progressFileId)
+    const item =
+      this.eicarFile && this.fileIdOf(this.eicarFile) === progressFileId
+        ? this.eicarFile
+        : this.files.find(candidate => this.fileIdOf(candidate) === progressFileId)
     const progress = parseDownloadProgress(event, item?.size)
 
     if (!progress) {

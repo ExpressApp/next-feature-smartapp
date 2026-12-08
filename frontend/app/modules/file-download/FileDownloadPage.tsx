@@ -48,6 +48,8 @@ const FileDownloadPage: FC = () => {
     loadedBytes,
     completedFileIds,
     isFilesPreparing,
+    eicarFile,
+    isEicarPreparing,
   } = store;
 
   useEffect(() => {
@@ -122,6 +124,24 @@ const FileDownloadPage: FC = () => {
 
       <br/>
       <br/>
+      <SectionTitle>С вирусом</SectionTitle>
+      <FilesRow>
+        <FileItem>
+          {eicarFile && store.isFileActive(eicarFile) ? (
+            renderFileControl(eicarFile)
+          ) : (
+            <>
+              <Button
+                onClick={() => store.downloadEicarFile()}
+                id="download-eicar"
+                title={isEicarPreparing ? 'Подготовка…' : 'Скачать'}
+                icon="download"
+                disabled={isEicarPreparing}
+              />
+            </>
+          )}
+        </FileItem>
+      </FilesRow>
       <SectionTitle>Несуществующий файл</SectionTitle>
       <Button
         onClick={handleDownloadRandom}

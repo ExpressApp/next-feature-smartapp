@@ -29,7 +29,11 @@ from app.services.botx_user_search import (
     UserNotFoundError,
     search_user_on_each_cts,
 )
-from app.services.download_files import build_missing_file_payload, upload_example_files
+from app.services.download_files import (
+    build_missing_file_payload,
+    upload_example_file,
+    upload_example_files,
+)
 
 rpc = FeatureRouter()
 
@@ -333,3 +337,19 @@ async def download_files(
     )
 
     return RPCResultResponse(DownloadFilesResult(files=download_files_items))
+
+
+@rpc.method("download_eicar_file")
+async def download_eicar_file(
+    smartapp: SmartApp,
+) -> RPCResultResponse[DownloadFileItem]:
+    payload = await upload_example_file(smartapp, "eicar.com")
+    return RPCResultResponse(
+        DownloadFileItem(
+            key="eicar",
+            name=payload["file_name"],
+            size=payload["file_size"],
+            exists=True,
+            file_data=payload,
+        )
+    )

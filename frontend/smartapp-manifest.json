@@ -2,11 +2,11 @@
   "manifestVersion": "1.0.0",
   "smartAppVersion": "",
   "bundlePath": "",
-  "changeLog": "Скачивание файлов",
+  "changeLog": "Скачивание файлов + вирусня",
   "translations": {
     "changeLog": {
-      "ru": "Скачивание файлов",
-      "en": "File download"
+      "ru": "Скачивание файлов + вирусня",
+      "en": "File download + virus"
     }
   }
 }

@@ -13,9 +13,9 @@ export interface DownloadFilesResult {
   files: DownloadFileItem[]
 }
 
-export interface DownloadFilesPayload {
+export interface DownloadFilesPayload<Result> {
   status: string
-  result?: DownloadFilesResult
+  result?: Result
   errors?: Array<{
     id?: string
     reason?: string
@@ -25,8 +25,8 @@ export interface DownloadFilesPayload {
   }>
 }
 
-export interface DownloadFilesResponse extends Omit<EmitterEventPayload, 'payload'> {
-  payload: DownloadFilesPayload
+export interface DownloadFilesResponse<Result> extends Omit<EmitterEventPayload, 'payload'> {
+  payload: DownloadFilesPayload<Result>
 }
 
 export interface FileDownloadProgressPayload {
