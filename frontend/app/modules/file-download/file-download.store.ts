@@ -251,6 +251,9 @@ export class FileDownloadStore {
     const queue = this.existingFiles
     if (!queue.length) return
 
+    const batchSize = queue.length > 1 ? queue.length : undefined
+    const batchId = batchSize ? crypto.randomUUID() : undefined
+
     this.stopAllRequested = false
 
     runInAction(() => {
@@ -267,7 +270,7 @@ export class FileDownloadStore {
       for (const item of queue) {
         if (this.stopAllRequested) break
 
-        const errorCode = await this.startDownload(item)
+        const errorCode = await this.startDownload(item, batchId, batchSize)
 
         if (this.stopAllRequested) break
 
@@ -371,13 +374,16 @@ export class FileDownloadStore {
     })
   }
 
-  private async startDownload(item: DownloadFileItem): Promise<string | null> {
+  private async startDownload(item: DownloadFileItem, batchId?: string, batchSize?: number): Promise<string | null> {
     const fileId = this.fileIdOf(item)
     this.markActive(fileId)
 
     try {
       // The SDK sends this descriptor via postMessage, which cannot clone MobX proxies.
-      const response = (await SDK.fileDownloadStart(toJS(item.file))) as FileDownloadTypeResponse
+      const response = (await SDK.fileDownloadStart({
+        file: toJS(item.file),
+        ...(batchId && { batchId, batchSize }),
+      })) as FileDownloadTypeResponse
 
       if (!response || response.payload?.status === STATUS.ERROR) {
         return response?.payload?.errorCode || 'error'
